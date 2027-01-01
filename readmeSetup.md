@@ -84,8 +84,9 @@ sudo docker restart nr_ue
 ## Stop everything
 
 ```bash
-sudo docker rm -f nr_ue_thief nr_ue nr_gnb
-sudo docker compose -f sa-deploy.yaml down
+in the docker_open5gs directory 
+sudo docker stop nr_ue nr_ue_thief nr_gnb
+sudo docker compose -f sa-deploy.yaml stop
 ```
 
 ## Good to know
