@@ -54,8 +54,9 @@ Au 1er janvier 2027 :
 | Détecteur de smishing | Première version : analyse des liens et modèle texte |
 | Score des demandes de SIM swap | Règles en dur ; modèle à entraîner |
 | Corrélateur | Version simple ; le virement n'est pas encore pris en compte |
-| Simulateur réseau | Simulation 5G (Open5GS) avec scénario de SIM swap ; base SQLite et abonnés synthétiques à faire |
-| API SIM Swap et Number Verification | À faire |
+| Simulateur réseau | Simulation 5G (Open5GS) avec scénario de SIM swap ; base SQLite minimale (500 abonnés sur les ~10 000 visés ; sessions, SMS et transactions à faire) |
+| API SIM Swap | `check` et `retrieve-date` (v1), sans authentification |
+| API Number Verification | À faire |
 | OAuth 2.0 | À faire |
 | Application bancaire, écran téléphone, tableau de bord | À faire (démo en console disponible) |
 
@@ -79,6 +80,22 @@ uvicorn api:app --port 8000    # API interne de détection
 
 `train_synth.py` doit être lancé avant la démo et l'API, qui chargent le modèle
 qu'il produit.
+
+### API SIM Swap
+
+Depuis la racine du dépôt :
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Linux : source .venv/bin/activate
+pip install -r api/requirements.txt
+python simulator/generate.py    # base synthétique
+python -m api.test_sim_swap
+uvicorn api.main:app --port 8001
+```
+
+Les dates de la base sont relatives à sa génération : la régénérer avant une
+démonstration.
 
 ### Simulation 5G
 

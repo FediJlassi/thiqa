@@ -1,3 +1,4 @@
 data/
 model.joblib
 __pycache__/
+.venv/
