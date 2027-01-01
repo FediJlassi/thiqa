@@ -6,7 +6,7 @@ from pathlib import Path
 from policy import decide
 
 MODEL_PATH = Path(__file__).with_name("model.joblib")
-DATA_PATH = Path(__file__).with_name("legit_test.tsv")
+DATA_PATH = Path(__file__).with_name(sys.argv[1] if len(sys.argv) > 1 else "legit_test.tsv")
 
 sys.stdout.reconfigure(encoding="utf-8")
 
