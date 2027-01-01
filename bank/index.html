@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banque de démonstration</title>
+<style>
+  body { font-family: sans-serif; max-width: 360px; margin: 48px auto; padding: 0 16px; }
+  label { display: block; margin-top: 16px; }
+  select, input, button { width: 100%; padding: 10px; margin-top: 4px; box-sizing: border-box; font-size: 1rem; }
+  button { margin-top: 24px; }
+  #result { margin-top: 24px; padding: 12px; border-radius: 6px; font-weight: bold; }
+  #result:empty { display: none; }
+  .ok { background: #d8f3dc; color: #1b4332; }
+  .refused { background: #ffe0e0; color: #8a1c1c; }
+</style>
+</head>
+<body>
+<h1>Banque de démonstration</h1>
+<p>Application fictive, données synthétiques.</p>
+<form id="form">
+  <label>Client
+    <select id="phone">
+      <option value="+21600000001">+216 00 000 001</option>
+      <option value="+21600000002">+216 00 000 002</option>
+      <option value="+21600000003">+216 00 000 003</option>
+    </select>
+  </label>
+  <label>Montant (TND)
+    <input id="amount" type="number" min="0.001" step="0.001" value="1500" required>
+  </label>
+  <button>Valider le virement</button>
+</form>
+<div id="result" role="status"></div>
+<script>
+  const result = document.getElementById("result");
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    result.textContent = "";
+    try {
+      const response = await fetch("/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phoneNumber: document.getElementById("phone").value,
+          amount: Number(document.getElementById("amount").value),
+        }),
+      });
+      if (!response.ok) throw new Error();
+      const body = await response.json();
+      result.className = body.approved ? "ok" : "refused";
+      result.textContent = body.message;
+    } catch {
+      result.className = "refused";
+      result.textContent = "Erreur : virement non effectué.";
+    }
+  });
+</script>
+</body>
+</html>

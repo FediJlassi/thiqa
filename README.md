@@ -58,7 +58,8 @@ Au 1er janvier 2027 :
 | API SIM Swap | `check` et `retrieve-date` (v1), sans authentification |
 | API Number Verification | À faire |
 | OAuth 2.0 | À faire |
-| Application bancaire, écran téléphone, tableau de bord | À faire (démo en console disponible) |
+| Application bancaire | Première version : refuse le virement si la SIM a changé depuis moins de 48 h |
+| Écran téléphone, tableau de bord | À faire (démo en console disponible) |
 
 Résultats mesurés du détecteur : voir
 [detection/RESULTS.md](detection/RESULTS.md).
@@ -96,6 +97,18 @@ uvicorn api.main:app --port 8001
 
 Les dates de la base sont relatives à sa génération : la régénérer avant une
 démonstration.
+
+### Banque de démonstration
+
+Après les étapes précédentes, garder l'API SIM Swap lancée et, dans un second
+terminal à la racine (environnement `.venv` activé) :
+
+```bash
+python -m bank.test_app
+uvicorn bank.app:app --port 8002
+```
+
+Ouvrir http://localhost:8002.
 
 ### Simulation 5G
 
