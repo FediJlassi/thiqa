@@ -9,6 +9,6 @@ def decide(text, model, foreign_sender=False, registered_sender=False):
     worst = max(l["score"] for l in r["links"])
     # Point 2: blocking needs BOTH strong link evidence and a suspicious text.
     if worst >= 0.75 and r["p_text"] >= 0.5: action = "block"
-    elif worst >= 0.65 or (worst > 0 and r["p_text"] >= 0.5): action = "warn"
+    elif worst >= 0.65 or (worst > 0.4 and r["p_text"] >= 0.5): action = "warn"
     else: action = "deliver"
     return {"action": action, "analysed": True, "p_text": r["p_text"], "links": r["links"]}

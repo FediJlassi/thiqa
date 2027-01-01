@@ -4,7 +4,8 @@ from urllib.parse import urlsplit
 
 # Starter lists. VERIFY every official domain with the owner before relying on it.
 OFFICIAL = {"poste.tn","ooredoo.tn","orange.tn","tunisietelecom.tn","bct.gov.tn","ancs.tn",
-            "intt.tn","finances.gov.tn","biat.com.tn","attijaribank.com.tn","tunisie.gov.tn"}
+            "intt.tn","finances.gov.tn","biat.com.tn","attijaribank.com.tn","tunisie.gov.tn",
+            "cnss.tn","steg.com.tn","sonede.com.tn","edu.tn"}
 BRANDS = ["poste","edinar","d17","tunpay","biat","attijari","amenbank","stb","bna","uib",
           "ooredoo","orange","tunisietelecom","steg","sonede","cnss","cnam","amende","mukhalafa"]
 SHORTENERS = {"bit.ly","is.gd","cutt.ly","tinyurl.com","bit.do","rb.gy","t.ly","t.co","rebrand.ly","wa.me"}
@@ -34,6 +35,8 @@ def analyze_url(url):
     if host in SHORTENERS: score += 0.3; why.append("URL shortener")
     if "xn--" in host or not host.isascii(): score += 0.5; why.append("lookalike characters")
     if re.fullmatch(r"[\d.]+", host): score += 0.5; why.append("raw IP address")
+    if host.split(".")[-1] in {"online","top","site","click","info","xyz","icu","vip","shop","live"} and score < 1.0:
+        score = min(1.0, score + 0.2); why.append("high-risk ending")
     return {"host": host, "score": min(score, 1.0), "reasons": why}
 
 def score_sms(text, model=None, foreign_sender=False):
