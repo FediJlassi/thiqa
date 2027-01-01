@@ -26,12 +26,19 @@
       <option value="+21600000003">+216 00 000 003</option>
     </select>
   </label>
+  <label>Appareil utilisé
+    <select id="device">
+      <option value="holder">Téléphone qui détient le numéro</option>
+      <option value="other">Un autre appareil</option>
+    </select>
+  </label>
   <label>Montant (TND)
     <input id="amount" type="number" min="0.001" step="0.001" value="1500" required>
   </label>
   <button>Valider le virement</button>
 </form>
 <div id="result" role="status"></div>
+<p><a href="/phone" target="_blank">Ouvrir l'écran du téléphone</a></p>
 <script>
   const result = document.getElementById("result");
   document.getElementById("form").addEventListener("submit", async (event) => {
@@ -43,12 +50,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phoneNumber: document.getElementById("phone").value,
+          device: document.getElementById("device").value,
           amount: Number(document.getElementById("amount").value),
         }),
       });
       if (!response.ok) throw new Error();
       const body = await response.json();
-      result.className = body.approved ? "ok" : "refused";
+      result.className = body.status === "pending" ? "ok" : "refused";
       result.textContent = body.message;
     } catch {
       result.className = "refused";

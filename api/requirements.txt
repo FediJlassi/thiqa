@@ -1,3 +1,6 @@
+-r ../detection/requirements.txt
 fastapi
 uvicorn
 httpx
+pyyaml
+jsonschema

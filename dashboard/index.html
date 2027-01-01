@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THIQA - analyste</title>
+<style>
+  body { font-family: sans-serif; max-width: 860px; margin: 32px auto; padding: 0 16px; }
+  .card { border: 1px solid #ccc; border-left: 6px solid #b00020; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+  .card h3 { margin: 0 0 8px; }
+  .muted { color: #666; }
+  ul { margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>THIQA - tableau de bord analyste</h1>
+<p class="muted">Données synthétiques. Actualisation toutes les 5 secondes.</p>
+<h2 id="count">Incidents</h2>
+<div id="incidents"></div>
+<h2>Campagnes de smishing</h2>
+<ul id="campaigns"></ul>
+<script>
+  const NAMES = { sim_changed: "SIM changée", auth_code: "code envoyé", transfer: "virement demandé" };
+  const time = (value) => new Date(value).toLocaleString("fr-FR");
+  function add(parent, tag, text, className) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    parent.appendChild(node);
+    return node;
+  }
+  async function refresh() {
+    try {
+      const data = await (await fetch("/incidents")).json();
+      const campaigns = await (await fetch("/campaigns")).json();
+      document.getElementById("count").textContent = `Incidents (${data.total}, les 20 plus récents)`;
+      const box = document.getElementById("incidents");
+      box.replaceChildren();
+      for (const incident of data.incidents) {
+        const card = add(box, "div", "", "card");
+        add(card, "h3", `Ligne ${incident.msisdn}`);
+        add(card, "div", `Ouvert le ${time(incident.openedAt)}`, "muted");
+        const events = add(card, "ul", "");
+        for (const event of incident.events) add(events, "li", `${time(event.at)} : ${NAMES[event.type]}`);
+        if (incident.simChange?.method === "rules") {
+          add(card, "div", `Changement de SIM, score par règles : ${incident.simChange.score}`);
+          const reasons = add(card, "ul", "");
+          for (const reason of incident.simChange.reasons) add(reasons, "li", reason);
+        } else if (incident.simChange) {
+          add(card, "div", `Score de risque du changement de SIM : ${Math.round(incident.simChange.score * 100)} %`);
+          const reasons = add(card, "ul", "");
+          for (const reason of incident.simChange.reasons.filter((r) => r.effect > 0))
+            add(reasons, "li", `${reason.factor} (${reason.value ?? "jamais"}) : +${Math.round(reason.effect * 100)} points`);
+        }
+      }
+      const list = document.getElementById("campaigns");
+      list.replaceChildren();
+      for (const campaign of campaigns) add(list, "li", `${campaign.recipients} destinataires : ${campaign.pattern}`);
+    } catch {
+      document.getElementById("count").textContent = "Incidents (données indisponibles)";
+    }
+  }
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>

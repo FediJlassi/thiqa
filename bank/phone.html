@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Téléphone (démonstration)</title>
+<style>
+  body { font-family: sans-serif; max-width: 320px; margin: 32px auto; padding: 16px; border: 3px solid #222; border-radius: 28px; }
+  select, button { width: 100%; padding: 10px; margin-top: 8px; font-size: 1rem; box-sizing: border-box; }
+  .request { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h2>Demandes d'approbation</h2>
+<select id="phone" aria-label="Client">
+  <option value="+21600000001">+216 00 000 001</option>
+  <option value="+21600000002">+216 00 000 002</option>
+  <option value="+21600000003">+216 00 000 003</option>
+</select>
+<div id="list"></div>
+<script>
+  const phone = document.getElementById("phone");
+  const list = document.getElementById("list");
+  async function decide(id, approved) {
+    await fetch("/decision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, approved, phoneNumber: phone.value }),
+    });
+    refresh();
+  }
+  async function refresh() {
+    const pending = await (await fetch(`/pending?phoneNumber=${encodeURIComponent(phone.value)}`)).json();
+    list.replaceChildren();
+    if (!pending.length) list.textContent = "Aucune demande en attente.";
+    for (const item of pending) {
+      const box = document.createElement("div");
+      box.className = "request";
+      box.textContent = `Virement de ${item.amount.toFixed(3)} TND`;
+      for (const [label, approved] of [["Approuver", true], ["Refuser", false]]) {
+        const button = document.createElement("button");
+        button.textContent = label;
+        button.onclick = () => decide(item.id, approved);
+        box.appendChild(button);
+      }
+      list.appendChild(box);
+    }
+  }
+  phone.onchange = refresh;
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>

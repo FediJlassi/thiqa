@@ -51,64 +51,63 @@ Au 1er janvier 2027 :
 
 | Composant | État |
 |---|---|
-| Détecteur de smishing | Première version : analyse des liens et modèle texte |
-| Score des demandes de SIM swap | Règles en dur ; modèle à entraîner |
-| Corrélateur | Version simple ; le virement n'est pas encore pris en compte |
-| Simulateur réseau | Simulation 5G (Open5GS) avec scénario de SIM swap ; base SQLite minimale (500 abonnés sur les ~10 000 visés ; sessions, SMS et transactions à faire) |
-| API SIM Swap | `check` et `retrieve-date` (v1), sans authentification |
-| API Number Verification | À faire |
-| OAuth 2.0 | À faire |
-| Application bancaire | Première version : refuse le virement si la SIM a changé depuis moins de 48 h |
-| Écran téléphone, tableau de bord | À faire (démo en console disponible) |
+| Simulateur réseau | Base SQLite de 10 000 abonnés synthétiques ; simulation 5G (Open5GS) séparée, non reliée à la base |
+| API SIM Swap v1 et Number Verification v2 | Faites, réponses testées contre les définitions CAMARA |
+| OAuth 2.0 | Serveur minimal pour la démonstration (jetons en mémoire) |
+| Score des demandes de SIM swap | Règles en service ; forêt aléatoire écrite mais jamais exécutée (bibliothèque bloquée par Windows sur le poste de développement) |
+| Détecteur de smishing | Analyse des liens et modèle texte ; détection de campagne ; âge du domaine non traité ; API séparée, non reliée à la banque |
+| Corrélateur | Changement de SIM, rafale de codes et virement en 2 h |
+| Banque, écran téléphone, tableau de bord | Première version |
+| Scam Signal | Pas d'API : les incidents ne sont visibles que sur le tableau de bord |
 
-Résultats mesurés du détecteur : voir
+Mesures : [MEASURES.md](MEASURES.md) et
 [detection/RESULTS.md](detection/RESULTS.md).
 
 ## 6. Installation et lancement
 
-### Moteur de détection
-
-Depuis le dossier `detection/` :
-
-```bash
-pip install -r requirements.txt
-python train_synth.py          # entraîne le modèle sur des données synthétiques
-python test_engine.py
-python test_sim_risk.py
-python demo.py                 # démonstration en console
-uvicorn api:app --port 8000    # API interne de détection
-```
-
-`train_synth.py` doit être lancé avant la démo et l'API, qui chargent le modèle
-qu'il produit.
-
-### API SIM Swap
-
-Depuis la racine du dépôt :
+Depuis la racine du dépôt (Python 3.12) :
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Linux : source .venv/bin/activate
 pip install -r api/requirements.txt
-python simulator/generate.py    # base synthétique
-python -m api.test_sim_swap
-uvicorn api.main:app --port 8001
+python run_demo.py
 ```
 
-Les dates de la base sont relatives à sa génération : la régénérer avant une
-démonstration.
+`run_demo.py` régénère la base, puis lance :
 
-### Banque de démonstration
+| Page | Adresse |
+|---|---|
+| API CAMARA | http://localhost:8001/docs |
+| Banque | http://localhost:8002 |
+| Téléphone | http://localhost:8002/phone |
+| Tableau de bord | http://localhost:8003 |
 
-Après les étapes précédentes, garder l'API SIM Swap lancée et, dans un second
-terminal à la racine (environnement `.venv` activé) :
+Scénario : un virement du client `001` demande une approbation sur le téléphone ;
+un virement du client `002` (SIM changée) est refusé et ouvre un incident.
+
+### Tests et mesures
 
 ```bash
+python -m api.test_sim_swap
+python -m api.test_number_verification
+python -m api.test_conformance
 python -m bank.test_app
-uvicorn bank.app:app --port 8002
+python -m detection.test_correlator
+python measure.py
 ```
 
-Ouvrir http://localhost:8002.
+### Moteur de smishing
+
+Depuis le dossier `detection/` :
+
+```bash
+python train_synth.py          # à lancer avant la démo et l'API
+python test_engine.py
+python test_sim_risk.py
+python demo.py
+uvicorn api:app --port 8000
+```
 
 ### Simulation 5G
 
