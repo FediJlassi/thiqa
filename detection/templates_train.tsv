@@ -1,0 +1,28 @@
+1	fr	Amende routiere non payee de {amt} DT. Reglez maintenant: {bad}
+1	fr	Poste: votre carte e-Dinar est bloquee, reactivez ici {bad}
+1	fr	Votre compte bancaire sera suspendu. Verifiez vos informations: {bad}
+1	fr	Votre colis est retenu, payez {amt} DT de frais: {bad}
+1	fr	Vous avez gagne un cadeau, saisissez vos donnees de carte: {bad}
+1	arz	3andek khtiya ma khlastehech, khaless men hna {bad}
+1	arz	El compte mte3ek bech yetsakker, od5ol akked {bad}
+1	arz	Rba7t cadeau, 3abi el ma3loumet mte3ek {bad}
+1	tn	عندك خطية مرورية، خلصها من هنا {bad}
+1	tn	حسابك باش يتسكر، أكد معطياتك {bad}
+1	tn	الكولي متاعك محبوس، خلص المعلوم {bad}
+1	ar	تم تعليق حسابكم، يرجى تحديث البيانات عبر الرابط {bad}
+1	ar	لديكم مخالفة غير مدفوعة، سددوا عبر {bad}
+0	fr	Votre facture de {amt} DT est disponible sur {good}
+0	fr	Votre code est {code}. Ne le partagez pas.
+0	fr	Virement de {amt} DT recu sur votre compte.
+0	fr	Les resultats sont en ligne: {good}
+0	fr	On se voit a la bibliotheque a 14h?
+0	fr	Regarde cette video https://youtube.com/watch
+0	arz	Chouf el lien hedha fih el cours https://drive.google.com/file
+0	arz	Win enti, rani nestanna fik
+0	arz	El facture mta3ek jahza {good}
+0	tn	شوف التصاور متاع البارح https://photos.google.com/album
+0	tn	باش نوصل مخر شوية
+0	tn	فاتورتك حاضرة {good}
+0	ar	رمز التحقق {code} لا تشاركه مع أحد
+0	ar	تم إيداع {amt} دينار في حسابكم
+0	ar	يمكنكم الاطلاع على الخدمات عبر {good}
