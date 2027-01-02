@@ -19,7 +19,7 @@ from detection_v2.brands import BRANDS, get_all_official_domains
 
 SEED = 42
 RENDERS_PER_TEMPLATE = 20
-TEST_TEMPLATES_PER_CELL = 2
+TEST_TEMPLATES_PER_CELL = 3
 STYLES = ("ar", "arz", "fr", "tn")
 ARABIC_STYLES = {"ar", "arz"}
 HEADER = ("label", "style", "campaign", "message")
@@ -88,6 +88,19 @@ PHISH_TEMPLATES = {
         ("ar", "مرحبا، أرسلت رمز تحقق بالخطأ إلى رقمك {phone}، الرجاء إعادة إرساله لي فورا."),
         ("arz", "عسلامة بعثتلك كود بالغلط على {phone}، بربي عاود ابعثهولي توة ضروري."),
         ("tn", "3aslema b3athtlek code OTP bel ghalet 3la {phone}, yarham weldik ab3athouli tawa."),
+        # marketplace buyer, courier, WhatsApp code forwarding (one of each per style)
+        ("fr", "Bonjour, je suis intéressé par votre annonce sur Tayara. Je vous ai versé {amount} DT, vous allez recevoir un code par SMS : envoyez-le-moi pour confirmer la réservation."),
+        ("fr", "Livreur à l'appareil : votre colis est avec moi mais vous étiez absent à {time}. Donnez-moi le code reçu par SMS pour reprogrammer la livraison."),
+        ("fr", "Salut, désolé, j'ai mis ton numéro {phone} par erreur sur mon WhatsApp. Tu peux me donner le code à 6 chiffres qui vient d'arriver ?"),
+        ("ar", "السلام عليكم، أريد شراء السلعة المعروضة في السوق الإلكترونية بمبلغ {amount} د.ت. وصلك رمز على هاتفك، أرسله لي حتى يتأكد الدفع."),
+        ("ar", "معك مندوب التوصيل، لدي طرد باسمك ولم أجدك على الساعة {time}. أملِ علي الرمز الذي وصلك في رسالة قصيرة لتأكيد موعد جديد."),
+        ("ar", "حماية واتساب: هناك محاولة دخول إلى حسابك المرتبط بالرقم {phone}. لتأمينه أرسل إلينا الرمز المكون من 6 أرقام الذي وصلك الآن."),
+        ("arz", "عسلامة خويا، شفت الأنونس متاعك في الماركت بلاص وباش نشريها بـ {amount} دينار. جاك كود في ميساج، ابعثهولي باش تتأكد الريزرفاسيون."),
+        ("arz", "أنا الليفرور، الكولي متاعك عندي وما لقيتكش مع {time}. قلي الكود اللي جاك في الميساج باش نبدلولك الموعد."),
+        ("arz", "سامحني خويا، حطيت نومروك {phone} بالغلط في الواتساب متاعي. بالله أعطيني الستة أرقام اللي وصلوك توة."),
+        ("tn", "Salam, n7eb nechri el 7aja elli 7attitha fi Marketplace. Bch nab3athlek {amount} DT, jek code fi SMS, a3tihouli bech yet2akked el paiement."),
+        ("tn", "M3ak el livreur, 3andi colis b esmek w ma l9itekch m3a {time}. 9olli el code elli jek bel message bech n3awed nji ghodwa."),
+        ("tn", "Sama7ni khouya, ktebt nomrouk {phone} bel ghalta w ena n7el fi WhatsApp. Forwardili el code b 6 ar9am elli wsolek."),
     ],
     "otp_link": [
         ("fr", "Support {brand} : pour annuler le débit de {amount} DT, envoyez-nous le code OTP reçu par SMS ou cliquez {url}"),
@@ -119,6 +132,10 @@ LEGIT_TEMPLATES = {
         ("arz", WALLETS, "{brand}: بعثت {amount} دينار للرقم {phone} نهار {date}. العملية تمت بنجاح."),
         ("tn", ("La Poste Tunisienne",), "{brand}: el colis {dossier} wsel lel bureau, ija hezzou b carte CIN 9bal {date}. Suivi: {url}"),
         ("tn", ("CNAM",), "{brand}: dossier remboursement {dossier} t9bel, {amount} DT bech yod5lou lel compte nhar {date}. Tfasil: {url}"),
+        ("fr", ("La Poste Tunisienne",), "{brand} : votre colis {dossier} vous attend au guichet. Présentez le code de retrait {otp} et votre CIN sur place avant le {date}."),
+        ("ar", ("La Poste Tunisienne",), "البريد التونسي: وصل طردك {dossier} إلى مكتب البريد. استظهر برمز الاستلام {otp} وبطاقة التعريف عند الشباك قبل {date}."),
+        ("arz", ("La Poste Tunisienne",), "{brand}: الكولي متاعك {dossier} وصل للبوسطة. ورّي الكود {otp} للموظف في الڨيشي قبل {date}، ما تبعثو لحد بالميساج."),
+        ("tn", ("La Poste Tunisienne",), "{brand}: colis {dossier} yestanna fik fel bousta. Warri el code {otp} fel guichet m3a el CIN 9bal {date}."),
     ],
     "legit_telecom": [
         ("fr", TELECOMS, "{brand} : recharge de {amount} DT effectuée sur le {phone}. Merci de votre fidélité."),
@@ -139,6 +156,10 @@ LEGIT_TEMPLATES = {
         ("arz", OTP_SENDERS, "باش تكمل خلاص {amount} دينار حط الكود {otp}. ما تبعثو لحد، {brand} عمرها ما تطلبو منك."),
         ("tn", OTP_SENDERS, "{brand}: code mte3ek {otp}. Ma ta3tih l 7ad, 7atta ken 9allek men 3anna."),
         ("tn", OTP_SENDERS, "Code {otp} bech tkammel paiement {amount} DT. Ma tab3thou l 7ad, {brand} 3omrha ma totlbou mennek."),
+        ("fr", OTP_SENDERS, "Votre connexion {brand} : saisissez {otp} dans l'application. Ce code est personnel, aucun conseiller ne doit vous le réclamer."),
+        ("ar", OTP_SENDERS, "لإتمام الدخول إلى حسابك لدى {brand} أدخل {otp} في التطبيق. هذا الرمز سري فلا ترسله لأي كان."),
+        ("arz", OTP_SENDERS, "{otp} هو كود الدخول لكونت {brand}. خليه عندك، لا تقولو في التليفون لا تبعثو في ميساج."),
+        ("tn", OTP_SENDERS, "Bech tod5ol l compte {brand} ekteb {otp} fel application. El code hedha lik enti bark, ma t9oulou l 7ad."),
     ],
     "legit_casual": [
         ("fr", (), "Salut {name}, on se retrouve à {time} à {place} ? Dis-moi si ça te va."),
@@ -149,6 +170,10 @@ LEGIT_TEMPLATES = {
         ("arz", (), "يا {name} ما تنساش تجيب معاك {amount} دينار متاع الكورة، نلعبو نهار {date}."),
         ("tn", (), "Ya {name} winek? Rani nestanna fik fi {place} men {time}, kallemni ki tousel."),
         ("tn", (), "{name} nomrou jdid mte3i {phone}, sajlou 3andek w kallemni ghodwa."),
+        ("fr", (), "Coucou {name}, le code de la porte de l'immeuble c'est {otp}. Si ça ne marche pas appelle-moi au {phone}."),
+        ("ar", (), "{name}، استلم أخي الطرد من البريد. إذا احتجت شيئا اتصل به على الرقم {phone}."),
+        ("arz", (), "{name} كود الباب متاع العمارة {otp}، كي توصل كلمني ولا كلم ماما على {phone}."),
+        ("tn", (), "{name} el colis mte3i bech yji lyoum, ken ma l9ewnich a3tihom nomrou {phone} w ab3athli SMS."),
     ],
 }
 
@@ -211,9 +236,9 @@ def build_templates() -> list[Template]:
         Template(f"{label}-{campaign}-{style}-{i:02d}", label, style, campaign, text, brands)
         for i, (label, campaign, style, brands, text) in enumerate(specs)
     ]
-    assert len({t.tid for t in templates}) == len({t.text for t in templates}) == len(templates) == 80
+    assert len({t.tid for t in templates}) == len({t.text for t in templates}) == len(templates) == 104
     cells = Counter((t.label, t.style) for t in templates)
-    assert cells == {(label, s): 10 for label in ("phish", "legit") for s in STYLES}, cells
+    assert cells == {(label, s): 13 for label in ("phish", "legit") for s in STYLES}, cells
     return templates
 
 
@@ -329,16 +354,16 @@ def split_is_valid(templates: list[Template], test_tids: set[str]) -> bool:
     test = [t for t in templates if t.tid in test_tids]
     train = [t for t in templates if t.tid not in test_tids]
     campaigns = {t.campaign for t in templates}
-    linkless = [t.style in ARABIC_STYLES for t in test if t.campaign == "otp_linkless"]
+    linkless = sorted(t.style for t in test if t.campaign == "otp_linkless")
     return (
         {t.campaign for t in test} == campaigns
         and {t.campaign for t in train} == campaigns
-        and sorted(linkless) == [False, True]
+        and linkless == sorted(STYLES)  # exactly one per style
     )
 
 
 def select_test_tids(templates: list[Template], rng: random.Random) -> set[str]:
-    """Draw 2 templates per (label, style) cell until the campaign constraints hold."""
+    """Draw 3 templates per (label, style) cell until the campaign constraints hold."""
     cells: dict[tuple[str, str], list[str]] = {}
     for t in templates:
         cells.setdefault((t.label, t.style), []).append(t.tid)
@@ -382,8 +407,8 @@ def main() -> None:
 
     assert set(train_tids).isdisjoint(test_tids)
     assert {r.tid for r in train}.isdisjoint({r.tid for r in test})
-    assert (len(train_tids), len(test_tids)) == (64, 16)
-    assert (len(rows), len(train), len(test)) == (1600, 1280, 320)
+    assert (len(train_tids), len(test_tids)) == (80, 24)
+    assert (len(rows), len(train), len(test)) == (2080, 1600, 480)
     for part in (train, test):
         assert all(n == RENDERS_PER_TEMPLATE for n in Counter(r.tid for r in part).values())
         assert all(n % RENDERS_PER_TEMPLATE == 0 for n in Counter(r.campaign for r in part).values())
