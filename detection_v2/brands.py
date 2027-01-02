@@ -34,6 +34,7 @@ BRANDS: dict[str, list[str]] = {
     "Orange Tunisia": ["orange.tn"],
     "Tunisie Telecom": ["tunisietelecom.tn"],
     "TOPNET": ["topnet.tn"],
+    "Lycamobile": ["lycamobile.tn"],
 }
 
 GOV_ALLOWLIST = ("tunisie.gov.tn", "finances.gov.tn")

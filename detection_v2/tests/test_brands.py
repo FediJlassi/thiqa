@@ -67,7 +67,8 @@ def test_get_all_official_domains():
         "ati.tn", "inpdp.nat.tn", "stb.com.tn", "bhbank.tn", "atb.tn", "bts.com.tn",
         "ubci.tn", "uib.com.tn", "amenbank.com.tn", "smt-sps.com.tn", "d17.tn",
         "ooredoo.tn", "orange.tn", "tunisietelecom.tn", "biat.com.tn",
-        "attijaribank.com.tn", "bna.tn", "transtu.tn", "topnet.tn"
+        "attijaribank.com.tn", "bna.tn", "transtu.tn", "topnet.tn",
+        "lycamobile.tn"
     }
     
     assert domains == expected_domains
@@ -77,3 +78,16 @@ def test_get_all_official_domains():
 def test_gov_allowlist_is_separate_from_brands():
     assert set(GOV_ALLOWLIST) == {"tunisie.gov.tn", "finances.gov.tn"}
     assert "amende.tn" not in GOV_ALLOWLIST
+
+
+def test_lycamobile_is_officially_allowlisted():
+    assert BRANDS["Lycamobile"] == ["lycamobile.tn"]
+
+    official_domains = get_all_official_domains()
+    assert "lycamobile.tn" in official_domains
+    assert "www.lycamobile.tn" not in official_domains
+    assert "www.lycamobile.tn".endswith("." + "lycamobile.tn")
+
+    assert "lycamobile-tn.info" not in official_domains
+    assert "lycanthropy.org" not in official_domains
+    assert "calyca.com" not in official_domains
