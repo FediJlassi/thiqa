@@ -1,6 +1,8 @@
 import socket
 import pytest
+from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock
+from detection_v2 import url_tools
 from detection_v2.url_tools import (
     levenshtein,
     brand_impersonation,
@@ -106,6 +108,32 @@ class TestDomainAgeDays:
         monkeypatch.setattr("requests.get", MagicMock(side_effect=Exception("Network error")))
         result = domain_age_days("example.com")
         assert result is None
+
+    def test_parses_rdap_registration_event(self, monkeypatch):
+        registered = datetime.now() - timedelta(days=42)
+        response = MagicMock()
+        response.json.return_value = {
+            "events": [
+                {"eventAction": "last changed", "eventDate": "2001-01-01T00:00:00Z"},
+                {"eventAction": "registration",
+                 "eventDate": registered.strftime("%Y-%m-%dT%H:%M:%SZ")},
+            ]
+        }
+        monkeypatch.setattr("requests.get", MagicMock(return_value=response))
+        monkeypatch.setattr(url_tools, "_DOMAIN_AGE_CACHE", {})
+        assert domain_age_days("rdap-events.example") == 42
+
+    @pytest.mark.parametrize("url", [
+        "http://a.online", "http://a.tk", "http://a.top", "http://a.site",
+    ])
+    def test_fixed_suspicious_tlds(self, url):
+        assert lexical_features(url)["suspicious_tld"] is True
+
+    def test_tk_requires_dot(self):
+        assert lexical_features("http://localtk")["suspicious_tld"] is False
+
+    def test_cuttly_is_shortener(self):
+        assert lexical_features("https://cutt.ly/abc")["is_shortener"] is True
 
 
 class TestResolveDomainIp:

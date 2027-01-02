@@ -72,7 +72,8 @@ def _is_url_shortener(hostname: str) -> bool:
     shorteners = {
         "bit.ly", "tinyurl.com", "goo.gl", "t.co", "shorturl.at",
         "is.gd", "v.gd", "ow.ly", "rb.gy", "ow.lv", "t.co", "lnkd.in",
-        "bit.do", "ad.gs", "q.gs", "soo.gd", "redir.ec", "t.me", "telegram.me"
+        "bit.do", "ad.gs", "q.gs", "soo.gd", "redir.ec", "t.me", "telegram.me",
+        "cutt.ly",
     }
     return hostname.lower() in shorteners
 
@@ -80,8 +81,8 @@ def _is_url_shortener(hostname: str) -> bool:
 def _is_suspicious_tld(hostname: str) -> bool:
     suspicious = {
         ".xyz", ".top", ".click", ".link", ".work", ".win", ".vip",
-        ".space", ".tech", "..online", ".club", ".site", ".live",
-        ".download", ".stream", ".ga", ".cf", ".gq", "tk", ".pw",
+        ".space", ".tech", ".online", ".club", ".site", ".live",
+        ".download", ".stream", ".ga", ".cf", ".gq", ".tk", ".pw",
         ".cc", ".su", ".by", ".cz", ".ru", ".cn", ".ir", ".kr", ".vn"
     }
     hostname_lower = hostname.lower()
@@ -194,6 +195,13 @@ def domain_age_days(domain: str) -> int | None:
 
 
 def _extract_registration_date(data: dict) -> str | None:
+    # Standard RDAP (RFC 9083) puts the date in events[].
+    for event in data.get("events") or []:
+        if isinstance(event, dict) and event.get("eventAction") == "registration":
+            date = event.get("eventDate")
+            if isinstance(date, str):
+                return date
+    # Fallback for non-standard responses.
     for entity in data.get("entities", []):
         for vcard in entity.get("vcardXml", []):
             if "dn" in vcard:
