@@ -261,6 +261,17 @@ def _has_brand_context(url: str, body: str, brands: dict) -> bool:
     return bool(regex.search(url) or regex.search(body))
 
 
+def _is_foreign_verified_numeric_sender(sender: str | None, sender_verified: bool) -> bool:
+    if sender_verified is not True or not isinstance(sender, str):
+        return False
+    normalized = re.sub(r"[ \t\r\n\-()]", "", sender)
+    if not re.fullmatch(r"(?:\+[0-9]{7,15}|00[0-9]{7,15})", normalized):
+        return False
+    if normalized.startswith("00"):
+        normalized = "+" + normalized[2:]
+    return not normalized.startswith("+216")
+
+
 def _lexical(url: str) -> tuple[bool, int]:
     """Return (is_shortener, number of lexical flags)."""
     try:
@@ -300,7 +311,8 @@ def _result(verdict: str, score: float, reasons: list[str]) -> dict:
 
 
 def decide(body: str, sender: str | None, model, feed: set, brands: dict,
-           domain_age_fn=None, gov_allowlist=GOV_ALLOWLIST) -> dict:
+           domain_age_fn=None, gov_allowlist=GOV_ALLOWLIST,
+           sender_verified=False) -> dict:
     """Return {"verdict": deliver|warn|block, "score": float, "reasons": list[str]}."""
     age_fn = domain_age_fn or url_tools.domain_age_days
 
@@ -316,6 +328,16 @@ def decide(body: str, sender: str | None, model, feed: set, brands: dict,
     feed_keys = {_feed_key(entry) for entry in feed} - {""}
     hard, soft = [], []
     strength = 0.0
+
+    # 7. Verified foreign numeric sender claiming a Tunisian brand/institution.
+    if _is_foreign_verified_numeric_sender(sender, sender_verified):
+        sender_normalized = re.sub(r"[ \t\r\n\-()]", "", sender)
+        if sender_normalized.startswith("00"):
+            sender_normalized = "+" + sender_normalized[2:]
+        if not sender_normalized.startswith("+216") and _has_brand_context("", body, brands):
+            soft.append("foreign_sender_tn_brand")
+            strength = max(strength, SOFT_STRENGTH)
+
     ages = {}
     for url in suspects:
         host = _hostname(url)

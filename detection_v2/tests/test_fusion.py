@@ -33,9 +33,10 @@ def no_network(monkeypatch):
     monkeypatch.setattr(url_tools, "domain_age_days", lambda domain: None)
 
 
-def run(body, sender=None, p=0.05, feed=None, age=None):
+def run(body, sender=None, p=0.05, feed=None, age=None, sender_verified=False):
     result = fusion.decide(body, sender, fake_model(p), feed or set(), BRANDS,
-                           domain_age_fn=lambda domain: age)
+                           domain_age_fn=lambda domain: age,
+                           sender_verified=sender_verified)
     assert set(result) == {"verdict", "score", "reasons"}
     assert 0.0 <= result["score"] <= 1.0
     assert isinstance(result["reasons"], list) and result["reasons"]
@@ -325,3 +326,57 @@ def test_at_trick_rejected():
     r = run("https://poste.tn@evil-site.xyz/pay", p=0.80)
     assert r["verdict"] != "deliver"
     assert not has(r, "official_allowlist")
+
+
+@pytest.mark.parametrize("body", [
+    "Poste Tunisienne: confirmez votre livraison",
+    "Votre compte BIAT sera verifie",
+])
+def test_verified_foreign_numeric_sender_with_tn_brand_warns(body):
+    r = run(body, sender="+447700900123", p=0.05, sender_verified=True)
+    assert r["verdict"] == "warn"
+    assert has(r, "foreign_sender_tn_brand")
+    assert r["verdict"] != "block"
+
+
+def test_verified_0033_foreign_sender_with_tn_brand_warns():
+    r = run("Poste Tunisienne: action requise", sender="0033612345678",
+            p=0.05, sender_verified=True)
+    assert r["verdict"] == "warn"
+    assert has(r, "foreign_sender_tn_brand")
+
+
+def test_unverified_foreign_sender_does_not_trigger_brand_rule():
+    r = run("BIAT: confirmez votre compte", sender="+447700900123", p=0.05)
+    assert not has(r, "foreign_sender_tn_brand")
+
+    r = run("BIAT: confirmez votre compte", sender="+447700900123", p=0.05,
+            sender_verified=False)
+    assert not has(r, "foreign_sender_tn_brand")
+
+
+@pytest.mark.parametrize("sender", ["BANQUE", "85858"])
+def test_non_numeric_verified_sender_does_not_trigger_brand_rule(sender):
+    r = run("BIAT: confirmez votre compte", sender=sender, p=0.05,
+            sender_verified=True)
+    assert not has(r, "foreign_sender_tn_brand")
+
+
+def test_verified_plus216_sender_does_not_trigger_and_does_not_allowlist_phish():
+    r = run("BIAT: confirmez votre compte http://evil-pay.xyz/pay",
+            sender="+21620123456", p=0.05, sender_verified=True)
+    assert not has(r, "foreign_sender_tn_brand")
+    assert r["verdict"] != "deliver"
+    assert not has(r, "official_allowlist")
+
+
+def test_foreign_verified_sender_with_official_url_delivers():
+    r = run("Poste Tunisienne: votre colis est pret https://www.poste.tn",
+            sender="+447700900123", p=0.05, sender_verified=True)
+    assert r == {"verdict": "deliver", "score": 0.0, "reasons": ["official_allowlist"]}
+
+
+def test_foreign_verified_sender_without_tn_brand_does_not_trigger():
+    r = run("Bonjour, veuillez confirmer votre rendez-vous",
+            sender="+447700900123", p=0.05, sender_verified=True)
+    assert not has(r, "foreign_sender_tn_brand")
