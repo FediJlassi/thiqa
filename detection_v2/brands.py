@@ -13,8 +13,12 @@ BRANDS: dict[str, list[str]] = {
     "STEG": ["steg.com.tn"],
     "ATI": ["ati.tn"],
     "INPDP": ["inpdp.nat.tn"],
+    "TRANSTU": ["transtu.tn"],
 
     # Banks & Payments
+    "BIAT": ["biat.com.tn"],
+    "Attijari Bank": ["attijaribank.com.tn"],
+    "BNA": ["bna.tn"],
     "STB": ["stb.com.tn"],
     "BH Bank": ["bhbank.tn"],
     "ATB": ["atb.tn"],
@@ -29,7 +33,10 @@ BRANDS: dict[str, list[str]] = {
     "Ooredoo Tunisia": ["ooredoo.tn"],
     "Orange Tunisia": ["orange.tn"],
     "Tunisie Telecom": ["tunisietelecom.tn"],
+    "TOPNET": ["topnet.tn"],
 }
+
+GOV_ALLOWLIST = ("tunisie.gov.tn", "finances.gov.tn")
 
 
 def register_brand(name: str, domains: list[str]) -> None:

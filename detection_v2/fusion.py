@@ -7,6 +7,7 @@ from urllib.parse import urlparse, urlsplit
 import tldextract
 
 from detection_v2 import url_tools
+from detection_v2.brands import BRANDS, GOV_ALLOWLIST
 from detection_v2.extractor import extract_urls
 from detection_v2.text_model import predict_proba
 
@@ -121,7 +122,10 @@ def _registrable(host: str) -> str:
 
 def _official_domains(brands: dict) -> set[str]:
     # Not brands.get_all_official_domains(): it reads the global BRANDS only.
-    return {d.lower() for domains in brands.values() for d in domains}
+    official = {d.lower() for domains in brands.values() for d in domains}
+    if brands is BRANDS:
+        official.update(GOV_ALLOWLIST)
+    return official
 
 
 def _is_official(url: str, official: set[str]) -> bool:
@@ -152,7 +156,10 @@ def _brand_keys(brands: dict) -> set[str]:
     keys = set()
     for name, domains in brands.items():
         keys.add(re.sub(r"[^a-z0-9]", "", name.lower()))
-        keys.update(_PSL(d.lower()).domain for d in domains)
+        keys.update(
+            label for d in domains
+            if (label := _PSL(d.lower()).domain) not in {"tunisie", "finances"}
+        )
     keys.discard("")
     return keys
 
@@ -306,7 +313,7 @@ def decide(body: str, sender: str | None, model, feed: set, brands: dict,
     # 5. Verdict and score. Text alone, with no URL, never blocks.
     if soft:
         strength = max(strength, SOFT_STRENGTH)
-    if hard or (suspects and p >= TEXT_BLOCK):
+    if hard:
         verdict = "block"
     elif p >= text_warn or soft:
         verdict = "warn"

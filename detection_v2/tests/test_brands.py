@@ -1,5 +1,5 @@
 import pytest
-from detection_v2.brands import BRANDS, register_brand, get_all_official_domains
+from detection_v2.brands import BRANDS, GOV_ALLOWLIST, register_brand, get_all_official_domains
 
 
 def test_all_keys_non_empty():
@@ -66,8 +66,14 @@ def test_get_all_official_domains():
         "poste.tn", "cnam.nat.tn", "cnss.tn", "sonede.com.tn", "steg.com.tn",
         "ati.tn", "inpdp.nat.tn", "stb.com.tn", "bhbank.tn", "atb.tn", "bts.com.tn",
         "ubci.tn", "uib.com.tn", "amenbank.com.tn", "smt-sps.com.tn", "d17.tn",
-        "ooredoo.tn", "orange.tn", "tunisietelecom.tn"
+        "ooredoo.tn", "orange.tn", "tunisietelecom.tn", "biat.com.tn",
+        "attijaribank.com.tn", "bna.tn", "transtu.tn", "topnet.tn"
     }
     
     assert domains == expected_domains
     assert len(domains) == len(expected_domains)
+
+
+def test_gov_allowlist_is_separate_from_brands():
+    assert set(GOV_ALLOWLIST) == {"tunisie.gov.tn", "finances.gov.tn"}
+    assert "amende.tn" not in GOV_ALLOWLIST

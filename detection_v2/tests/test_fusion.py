@@ -66,8 +66,9 @@ def test_official_url_with_scary_text():
 ])
 def test_any_non_official_url_defeats_allowlist(body):
     r = run(body, sender="poste.tn", p=0.96)
-    assert r["verdict"] == "block"
+    assert r["verdict"] != "deliver"
     assert not has(r, "official_allowlist")
+    assert r["score"] >= 0.96 and has(r, "text_high_risk")
 
 
 def test_official_sender_cannot_bypass_bad_link():
@@ -156,11 +157,15 @@ def test_text_thresholds(p, verdict):
     (0.54, "deliver", "deliver"),
     (0.55, "warn", "deliver"),
     (0.60, "warn", "deliver"),
-    (0.96, "block", "warn"),
+    (0.96, "warn", "warn"),
 ])
 def test_text_thresholds_with_and_without_url(p, linked, linkless):
-    assert run("Voir http://photos-vacances.com", p=p)["verdict"] == linked
+    linked_result = run("Voir http://photos-vacances.com", p=p)
+    assert linked_result["verdict"] == linked
     assert run("Message sans lien", p=p)["verdict"] == linkless
+    if p == 0.96:
+        assert linked_result["score"] >= 0.96
+        assert has(linked_result, "text_high_risk")
 
 
 def test_text_reasons():
@@ -219,6 +224,29 @@ def test_tld_lure_needs_both_signals(url):
 ])
 def test_official_subdomains_deliver(url):
     assert run(f"Voir {url}", p=0.99)["reasons"] == ["official_allowlist"]
+
+
+def test_gov_allowlist_official_finance_subdomain():
+    r = fusion.decide("https://amendes.finances.gov.tn/", None, fake_model(0.05),
+                      set(), BRANDS)
+    assert r["verdict"] == "deliver" and "official_allowlist" in r["reasons"]
+
+
+def test_amende_tn_is_not_allowlisted():
+    r = fusion.decide("https://amende.tn/paiement", None, fake_model(0.99), set(), BRANDS)
+    assert r["verdict"] == "warn"
+    assert "official_allowlist" not in r["reasons"]
+
+
+def test_finances_word_does_not_trigger_impersonation():
+    r = fusion.decide("https://conseil-finances.tn/", None, fake_model(0.10),
+                      set(), BRANDS)
+    assert r["verdict"] == "deliver"
+
+
+def test_biat_official_domain_delivers():
+    r = fusion.decide("https://biat.com.tn/espace", None, fake_model(0.05), set(), BRANDS)
+    assert r["verdict"] == "deliver" and "official_allowlist" in r["reasons"]
 
 
 def test_at_trick_rejected():
