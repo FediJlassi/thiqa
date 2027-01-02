@@ -39,6 +39,43 @@ _IP_URL_RE = re.compile(
 )
 _TRAILING = ".,;:!?)]}>»…؟"
 _ASCII_HOST_RE = re.compile(r"[a-z0-9_.-]+")
+_CREDENTIAL_CLAUSE_SPLIT_RE = re.compile(
+    r"[.!?;,\n]+|\b(?:mais|par contre|cependant|لكن|اما|ama|besah|bessah)\b"
+)
+_CREDENTIAL_TASHKEEL_RE = re.compile("[\u064b-\u065f\u0670]")
+_CREDENTIAL_SPACES_RE = re.compile(r"\s+")
+_CREDENTIAL_NEGATION_RE = re.compile(
+    r"\bne\b.*\b(?:pas|jamais|personne|aucun)\b"
+    r"|\bjamais\b|\baucun\s+cas\b"
+    r"|لن\s+نطلب|لا\s+(?:تطلب|تشارك|تعط|ترسل)"
+    r"|ما\s+(?:تطلبش|تعطيش|تشاركش|تبعثش)"
+    r"|\bابدا\b"
+    r"|\bma\s+(?:ta3tich|tpartagich|tab3athch|notlobch)\b"
+    r"|\bjamais\s+ntalbou\b"
+)
+_CREDENTIAL_ASK_RE = re.compile(
+    r"\b(?:donnez|donne|envoyez|envoie|communiquez|communique|transmettez|"
+    r"fournissez|indiquez|saisissez|entrez|dictez|répétez|repetez|"
+    r"confirmez|confirme|partagez|partage|tapez|validez|"
+    r"ارسل|ابعت|ابعث|اعطني|اعطينا|عطيني|مدلي|قولي|ادخل|دخل|اكد|شارك|"
+    r"اكتب|زودنا|عبي|افدنا|"
+    r"a3tini|3tini|eb3ath|eb3athli|ab3athli|medli|9olli|goulli|"
+    r"da5el|dakhel|ab3at|saisir|confirmi|aked|3abi|partagi|b3ath|kteb)\b"
+)
+_CREDENTIAL_OBJECT_PRONOUN_RE = re.compile(r"^\s*-?\s*(?:le|la|les)\b")
+_CREDENTIAL_TARGET_RE = re.compile(
+    r"\b(?:code(?:\s+(?:sms|recu|secret|de\s+verification|pin))?|"
+    r"otp|pin|cvv|cvc|mot\s+de\s+passe|mdp|identifiant|"
+    r"numero\s+de\s+carte|num\s+de\s+carte|coordonnees\s+bancaires|"
+    r"donnees\s+de\s+carte|rib|"
+    r"رمز|كود|كلمه\s+السر|كلمه\s+المرور|رقم\s+سري|رقم\s+البطاقه|"
+    r"بيانات\s+البطاقه|البطاقه\s+البنكيه|كود\s+سري|"
+    r"code\s+bancaire|nmr\s+carte|ra9m\s+el\s+carte|"
+    r"kilmet\s+ser|kalmet\s+el\s+serr)\b"
+)
+_ARABIC_CREDENTIAL_TRANSLATION = str.maketrans({
+    "أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي", "ـ": "",
+})
 
 # Words commonly glued to a brand in look-alike domains ("attt-tn", "postepay").
 _SUFFIXES = (
@@ -60,6 +97,30 @@ def _normalize_body(body: str) -> str:
     text = unicodedata.normalize("NFKC", body).replace("。", ".")
     text = re.sub("[\u00ad\u200b-\u200d\u2060\ufeff]", "", text)
     return re.sub("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]", " ", text)
+
+
+def _has_credential_otp_ask(body) -> bool:
+    if not isinstance(body, str) or not body:
+        return False
+    text = body.lower()
+    text = _CREDENTIAL_TASHKEEL_RE.sub("", text)
+    text = text.translate(_ARABIC_CREDENTIAL_TRANSLATION)
+    text = _CREDENTIAL_SPACES_RE.sub(" ", text).strip()
+    prior_credential_target = False
+    for clause in _CREDENTIAL_CLAUSE_SPLIT_RE.split(text):
+        clause = clause.strip()
+        if not clause:
+            continue
+        has_target = bool(_CREDENTIAL_TARGET_RE.search(clause))
+        if not _CREDENTIAL_NEGATION_RE.search(clause):
+            ask_match = _CREDENTIAL_ASK_RE.search(clause)
+            if (ask_match and (has_target or (
+                    prior_credential_target
+                    and _CREDENTIAL_OBJECT_PRONOUN_RE.match(clause[ask_match.end():])
+            ))):
+                return True
+        prior_credential_target = has_target
+    return False
 
 
 def _find_urls(body: str) -> list[str]:
@@ -120,11 +181,10 @@ def _registrable(host: str) -> str:
     return host
 
 
-def _official_domains(brands: dict) -> set[str]:
+def _official_domains(brands: dict, gov_allowlist=GOV_ALLOWLIST) -> set[str]:
     # Not brands.get_all_official_domains(): it reads the global BRANDS only.
     official = {d.lower() for domains in brands.values() for d in domains}
-    if brands is BRANDS:
-        official.update(GOV_ALLOWLIST)
+    official.update(gov_allowlist)
     return official
 
 
@@ -240,12 +300,12 @@ def _result(verdict: str, score: float, reasons: list[str]) -> dict:
 
 
 def decide(body: str, sender: str | None, model, feed: set, brands: dict,
-           domain_age_fn=None) -> dict:
+           domain_age_fn=None, gov_allowlist=GOV_ALLOWLIST) -> dict:
     """Return {"verdict": deliver|warn|block, "score": float, "reasons": list[str]}."""
     age_fn = domain_age_fn or url_tools.domain_age_days
 
     # 1. Official allowlist. With any URL present, the sender is irrelevant.
-    official = _official_domains(brands)
+    official = _official_domains(brands, gov_allowlist)
     urls = _find_urls(body)
     suspects = [u for u in urls if not _is_official(u, official)]
     allowed = not suspects if urls else _is_official_sender(sender, brands, official)
@@ -312,6 +372,9 @@ def decide(body: str, sender: str | None, model, feed: set, brands: dict,
 
     # 5. Verdict and score. Text alone, with no URL, never blocks.
     if soft:
+        strength = max(strength, SOFT_STRENGTH)
+    if _has_credential_otp_ask(body):
+        soft.append("credential_otp_ask")
         strength = max(strength, SOFT_STRENGTH)
     if hard:
         verdict = "block"

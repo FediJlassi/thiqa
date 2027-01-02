@@ -232,6 +232,78 @@ def test_gov_allowlist_official_finance_subdomain():
     assert r["verdict"] == "deliver" and "official_allowlist" in r["reasons"]
 
 
+@pytest.mark.parametrize("domain", ["finances.gov.tn", "tunisie.gov.tn"])
+def test_gov_allowlist_default_and_can_be_disabled(domain):
+    body = f"https://{domain}/"
+    brands = {"Other": ["other.tn"]}
+
+    default = fusion.decide(body, None, fake_model(0.05), set(), brands)
+    assert default["verdict"] == "deliver"
+    assert "official_allowlist" in default["reasons"]
+
+    disabled = fusion.decide(body, None, fake_model(0.05), set(), brands,
+                             gov_allowlist=())
+    assert "official_allowlist" not in disabled["reasons"]
+
+
+@pytest.mark.parametrize("body", [
+    "Livreur à l'appareil ... Donnez-moi le code reçu par SMS",
+    "أرسل لي رمز التحقق",
+    "a3tini el code sms",
+    "ab3athli code de verification",
+])
+def test_credential_otp_ask_warns_only(body):
+    r = run(body, p=0.99)
+    assert r["verdict"] == "warn"
+    assert "credential_otp_ask" in r["reasons"]
+
+
+@pytest.mark.parametrize("body", [
+    "Ne partagez pas votre code SMS.",
+    "لا تشارك هذا الرمز مع أحد",
+    "ma ta3tich el code",
+    "jamais ntalbou el code",
+])
+def test_credential_otp_ask_ignores_negated_requests(body):
+    assert not has(run(body), "credential_otp_ask")
+
+
+@pytest.mark.parametrize("body", [
+    "Votre code est 123456. Ne le partagez avec personne",
+    "رمز التحقق هو 482910. لا تشارك هذا الرمز مع أحد",
+    "Code de confirmation: 9931",
+    "El code mte3ek 123456. Ma tpartagich el code",
+])
+def test_credential_otp_ask_ignores_legit_otp_notices(body):
+    assert not has(run(body), "credential_otp_ask")
+
+
+@pytest.mark.parametrize("body", [
+    "Confirmez votre rendez-vous",
+    "Présentez votre carte d'identité",
+    "Votre carte bancaire expire bientôt",
+])
+def test_credential_otp_ask_ignores_harmless_requests(body):
+    assert not has(run(body), "credential_otp_ask")
+
+
+def test_credential_otp_ask_checks_negation_per_clause():
+    r = run("Ne partagez pas votre code avec d'autres, mais envoyez-le moi maintenant")
+    assert r["verdict"] == "warn"
+    assert "credential_otp_ask" in r["reasons"]
+
+
+def test_credential_otp_ask_with_non_official_url_never_blocks():
+    r = run("a3tini el code sms sur http://photos-vacances.com", p=0.05)
+    assert r["verdict"] == "warn"
+    assert "credential_otp_ask" in r["reasons"]
+
+
+@pytest.mark.parametrize("body", ["", None, 123])
+def test_credential_otp_ask_handles_empty_and_non_string_input(body):
+    assert not fusion._has_credential_otp_ask(body)
+
+
 def test_amende_tn_is_not_allowlisted():
     r = fusion.decide("https://amende.tn/paiement", None, fake_model(0.99), set(), BRANDS)
     assert r["verdict"] == "warn"
