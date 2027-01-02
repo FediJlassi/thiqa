@@ -1,0 +1,6 @@
+joblib>=1.6
+numpy>=2.4
+scikit-learn>=1.9
+requests>=2.32
+idna>=3.10
+tldextract>=5.4
